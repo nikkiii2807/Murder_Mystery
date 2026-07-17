@@ -1,0 +1,295 @@
+/* Interrogation Component */
+
+.interrogation-wrapper {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-primary);
+  overflow: hidden;
+}
+
+.interrogation-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.625rem 1rem;
+  background: var(--bg-secondary);
+  border-bottom: 1px solid var(--border);
+}
+
+.interrogation-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.interrogation-progress {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.interrogation-scene {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 1.5rem;
+  gap: 1.5rem;
+  overflow-y: auto;
+  position: relative;
+}
+
+/* Interrogation Room Background */
+.interrogation-room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.room-table {
+  position: absolute;
+  bottom: 35%;
+  left: 10%;
+  right: 10%;
+  height: 12px;
+  background: linear-gradient(180deg, #2a1a0a, #150d04);
+  border-radius: 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+}
+
+.room-light {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 200px;
+  height: 200px;
+  background: radial-gradient(ellipse at center, rgba(201,168,76,0.06) 0%, transparent 70%);
+  border-radius: 50%;
+}
+
+/* Characters */
+.interrogation-characters {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 3rem;
+  min-height: 140px;
+}
+
+.char-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  transition: all 0.3s ease;
+}
+
+.char-block.silent {
+  opacity: 0.4;
+  transform: scale(0.92);
+}
+
+.char-block.speaking {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.char-avatar {
+  font-size: 4rem;
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5));
+  transition: all 0.3s ease;
+}
+
+.speaking .char-avatar {
+  animation: characterBob 0.5s ease-in-out;
+}
+
+@keyframes characterBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+.char-name {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.char-vs {
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--text-muted);
+  align-self: center;
+  margin-bottom: 2rem;
+}
+
+/* Dialogue Box */
+.dialogue-box {
+  position: relative;
+  z-index: 1;
+  background: var(--bg-card);
+  border: 2px solid var(--border-gold);
+  border-radius: var(--radius-lg);
+  padding: 1.25rem 1.5rem;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  box-shadow: var(--shadow-md), 0 0 30px rgba(201,168,76,0.1);
+  min-height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dialogue-box:hover {
+  border-color: var(--gold);
+  box-shadow: var(--shadow-md), 0 0 40px rgba(201,168,76,0.2);
+}
+
+/* Emotion variants */
+.interrogation-angry {
+  border-color: rgba(204,51,51,0.6);
+  background: rgba(204,51,51,0.04);
+  box-shadow: var(--shadow-md), 0 0 30px rgba(204,51,51,0.1);
+}
+
+.interrogation-nervous {
+  border-color: rgba(201,168,76,0.4);
+  animation: nervousShake 0.5s ease-in-out;
+}
+
+@keyframes nervousShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+.interrogation-confident {
+  border-color: rgba(58,123,213,0.6);
+  background: rgba(58,123,213,0.03);
+}
+
+.interrogation-sad {
+  border-color: rgba(100,100,140,0.4);
+}
+
+.interrogation-lying {
+  border-color: rgba(204,51,51,0.4);
+  background: rgba(204,51,51,0.03);
+}
+
+.dialogue-speaker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gold);
+  margin-bottom: 0.25rem;
+}
+
+.dialogue-emotion {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.dialogue-text {
+  font-size: 1rem;
+  color: var(--text-primary);
+  line-height: 1.7;
+  font-family: var(--font-sans);
+  flex: 1;
+  min-height: 52px;
+}
+
+.dialogue-cursor {
+  display: inline;
+  animation: blink 0.5s ease-in-out infinite;
+  color: var(--gold);
+}
+
+.dialogue-advance {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  text-align: right;
+  font-style: italic;
+}
+
+/* Progress Bar */
+.dialogue-progress-bar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 3px;
+  height: 4px;
+}
+
+.dialogue-progress-segment {
+  flex: 1;
+  background: var(--bg-tertiary);
+  border-radius: 2px;
+  transition: all 0.3s ease;
+}
+
+.dialogue-progress-segment.done { background: var(--green); }
+.dialogue-progress-segment.active { background: var(--gold); }
+
+/* Complete Screen */
+.interrogation-complete {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem;
+  text-align: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-xl);
+}
+
+.ic-icon { font-size: 3rem; }
+.ic-title {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.ic-subtitle {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  max-width: 400px;
+  line-height: 1.6;
+}
+
+/* Keyboard Hint */
+.interrogation-hint-bar {
+  text-align: center;
+  font-size: 0.72rem;
+  color: var(--text-hint);
+  padding: 0.5rem;
+  border-top: 1px solid var(--border);
+  background: var(--bg-secondary);
+}
+
+.interrogation-hint-bar kbd {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+}

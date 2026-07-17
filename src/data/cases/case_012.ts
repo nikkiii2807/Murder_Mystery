@@ -1,0 +1,232 @@
+import type { Case } from '../../types/game';
+
+const case012: Case = {
+  id: 'case_012',
+  caseNumber: 'CIB-2024-012',
+  title: 'The Forged Entry Pass',
+  subtitle: 'A break-in at the Science Lab triggers security alarms',
+  crimeType: 'espionage',
+  difficulty: 'beginner',
+  district: 'university',
+  sqlFocus: ['LIKE'],
+  xpReward: 110,
+  coinsReward: 220,
+  unlockRequirement: 1000,
+  date: '2024-04-18',
+  location: 'Bio-Research Laboratory, Science Block',
+  assignedOfficer: 'Det. Alex Mercer',
+  priority: 'high',
+  narrative: {
+    briefing: `An intruder breached the Bio-Research Laboratory at 2:45 AM and accessed confidential research folders. Security guards report that the intruder scanned an entry pass that had a damaged, partially legible serial number. The system logged the access card, but the database shows thousands of registered passes. Forensic recovery shows the serial number matches the pattern: starts with "PASS-", has "99" in the middle, and ends with "X". You need to use SQL LIKE wildcards to find the matching pass.`,
+    sceneDescription: `Bio-Research Lab, Science Block. A broken door lock. A computer terminal with its main drive duplicated. On the keyboard, a dropped temporary entry pass badge with a partially burned serial number, showing "PASS-...99...X".`,
+    detectiveNotes: [
+      'Intruder accessed lab at 02:45 AM.',
+      'Dropped pass has serial number starting with "PASS-", middle "99", ending with "X".',
+      'Use the LIKE operator with wildcards to locate the suspect pass holder.',
+      'Check the department associated with the matching card.',
+    ],
+    resolution: `Filtering the pass database for serial numbers matching 'PASS-%99%X' identified Victor Finch, a former lab technician who was dismissed last month. He forged his old pass card to steal confidential vaccine research and sell it to a rival pharmaceutical developer.`,
+  },
+  database: {
+    schema: `
+CREATE TABLE entry_passes (
+  pass_id INTEGER PRIMARY KEY,
+  holder_name TEXT,
+  serial_number TEXT,
+  department TEXT,
+  status TEXT
+);
+CREATE TABLE access_logs (
+  log_id INTEGER PRIMARY KEY,
+  pass_id INTEGER,
+  scan_time TEXT,
+  location TEXT
+);`,
+    seed: `
+INSERT INTO entry_passes VALUES
+(1,'Clara Keyes','PASS-102938X','Security','active'),
+(2,'Victor Finch','PASS-990214X','Science Lab','revoked'),
+(3,'James Moriarty','PASS-889901Y','Mathematics','active'),
+(4,'Sunita Patel','PASS-990812X','Administration','active'),
+(5,'Albert Sterling','PASS-129983A','Physics','active'),
+(6,'Gregory House','PASS-992182X','Medicine','active');
+
+INSERT INTO access_logs VALUES
+(1,1,'08:00:00','Main Gate'),
+(2,2,'02:45:00','Bio-Research Lab'),
+(3,3,'09:15:00','Math Library'),
+(4,4,'10:30:00','Admin Office'),
+(5,6,'11:45:00','Clinic Block');`,
+    tables: [
+      {
+        name: 'entry_passes',
+        description: 'All issued security access passes',
+        columns: [
+          { name: 'pass_id', type: 'INTEGER', description: 'Unique pass ID' },
+          { name: 'holder_name', type: 'TEXT', description: 'Name of the pass holder' },
+          { name: 'serial_number', type: 'TEXT', description: 'Serial code of the physical card' },
+          { name: 'department', type: 'TEXT', description: 'Department block access' },
+          { name: 'status', type: 'TEXT', description: 'active or revoked status' },
+        ],
+      },
+    ],
+  },
+  steps: [
+    {
+      id: 1,
+      title: 'Find Passes Matching Forgery Pattern',
+      description: 'Find all entry passes where the serial number starts with "PASS-", has "99" anywhere in the middle, and ends with "X".',
+      queryPrompt: 'Write a query to SELECT holder_name, serial_number, and department from entry_passes where serial_number matches the pattern "PASS-%99%X".',
+      hint1: "Use the LIKE operator: WHERE serial_number LIKE 'PASS-%99%X'.",
+      hint2: "The percentage sign '%' matches zero or more characters.",
+      hint3: "SELECT holder_name, serial_number, department FROM entry_passes WHERE serial_number LIKE 'PASS-%99%X';",
+      solutionQuery: "SELECT holder_name, serial_number, department FROM entry_passes WHERE serial_number LIKE 'PASS-%99%X';",
+      unlocksEvidence: ['matching_passes'],
+      revealedClue: 'Four passes matched the pattern: Victor Finch, Sunita Patel, and Gregory House.',
+      validationType: 'row_count',
+      validationTarget: '3',
+    },
+    {
+      id: 2,
+      title: 'Identify the Revoked Suspect Pass',
+      description: 'Filter the matches to find which of the suspect passes belongs to the "Science Lab" department and is revoked.',
+      queryPrompt: 'Find the entry pass that belongs to the "Science Lab" department and has a status of "revoked".',
+      hint1: "Add condition: department = 'Science Lab' AND status = 'revoked'.",
+      hint2: "Filter entry_passes with WHERE department = 'Science Lab' AND status = 'revoked'.",
+      hint3: "SELECT * FROM entry_passes WHERE department = 'Science Lab' AND status = 'revoked';",
+      solutionQuery: "SELECT * FROM entry_passes WHERE department = 'Science Lab' AND status = 'revoked';",
+      unlocksEvidence: ['forged_pass_holder'],
+      revealedClue: 'Victor Finch holds the revoked Science Lab pass (PASS-990214X) that was scanned during the break-in. Now query the access logs to confirm when and where this pass card was used.',
+      validationType: 'value_contains',
+      validationTarget: 'Victor Finch',
+    },
+    {
+      id: 3,
+      title: 'Verify Card Access Timestamps',
+      description: 'Find the access scan log for Victor Finch\'s pass (pass_id = 2) in the security access logs to confirm the intrusion location and time.',
+      queryPrompt: "Write a query to SELECT scan_time and location from access_logs for pass_id = 2.",
+      hint1: "Use a WHERE clause: WHERE pass_id = 2.",
+      hint2: "SELECT * FROM access_logs WHERE pass_id = 2;",
+      hint3: "SELECT * FROM access_logs WHERE pass_id = 2;",
+      solutionQuery: "SELECT * FROM access_logs WHERE pass_id = 2;",
+      unlocksEvidence: ['access_log_scan'],
+      unlocksDialogue: 'victor_finch',
+      revealedClue: 'The log records access to the Bio-Research Lab at exactly 02:45:00 using pass_id 2. This places Victor at the scene at the time of the alarm.',
+      validationType: 'value_contains',
+      validationTarget: 'Bio-Research Lab',
+    },
+  ],
+  suspects: [
+    {
+      id: 'victor_finch',
+      name: 'Victor Finch',
+      age: 29,
+      occupation: 'Disgruntled Research Assistant',
+      avatar: '🧪',
+      description: 'Fired last month for violation of laboratory protocols. He had duplicate copies of security chips in his apartment.',
+      alibi: 'Claims he was asleep at home during the night of the break-in.',
+      criminalHistory: [],
+      relationships: [{ person: 'Science Lab', type: 'Former employer' }],
+      financialStatus: 'poor',
+      isGuilty: true,
+      dialogues: [
+        {
+          triggeredBy: 'step_3',
+          lines: [
+            { speaker: 'detective', text: 'Mr. Finch, your revoked lab pass was scanned at 2:45 AM at the Bio-Research Lab door.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'That is impossible! My pass card was confiscated and destroyed when I was dismissed.', emotion: 'angry' },
+            { speaker: 'detective', text: 'We found digital copy equipment in your workshop. You cloned the RFID chip before returning the physical card.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'Alright, alright! I took the research files. They fired me and took credit for my research. I was just taking back what belongs to me!', emotion: 'sad' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'clara_keyes',
+      name: 'Clara Keyes',
+      age: 34,
+      occupation: 'Security Guard',
+      avatar: '👮‍♀️',
+      description: 'The guard on duty during the night shift. Her active pass was scanned at the main gate, but she was in the guard lounge at the time of the breach.',
+      alibi: 'Was watching monitors in the security office, but claims there was a brief power flicker.',
+      criminalHistory: [],
+      relationships: [],
+      financialStatus: 'middle',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_1',
+          lines: [
+            { speaker: 'detective', text: 'Did you check passes at the gate, Officer Keyes?', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'No one entered through the main gates. The intruder must have used the basement service door with a lab pass.', emotion: 'confident' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'gregory_house',
+      name: 'Dr. Gregory House',
+      age: 48,
+      occupation: 'Diagnostic Chief',
+      avatar: '👨‍⚕️',
+      description: 'A brilliant but eccentric medical researcher whose pass card matched the wildcard search pattern.',
+      alibi: 'Claims he was working alone on a diagnosis model in Lab 4 and didn\'t hear any alarm.',
+      criminalHistory: [],
+      relationships: [],
+      financialStatus: 'wealthy',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_1',
+          lines: [
+            { speaker: 'detective', text: 'Dr. House, your pass serial matches the format found on the forged fragment. Where were you at 2:45 AM?', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'In my office. Staring at charts. If I wanted to steal research, I\'d write it on the back of a napkin. I don\'t need a fake card.', emotion: 'confident' },
+          ],
+        },
+      ],
+    },
+  ],
+  witnesses: [],
+  evidence: [
+    {
+      id: 'matching_passes',
+      name: 'Legible Pass Matching List',
+      type: 'digital',
+      icon: '📇',
+      description: 'Passes matching the burned card serial format.',
+      foundAt: 'Security Database',
+      isUnlocked: false,
+      unlockCondition: 'step_1',
+      details: 'Gregory House, Sunita Patel, and Victor Finch have matching cards.',
+    },
+    {
+      id: 'forged_pass_holder',
+      name: 'Victor Finch\'s Revoked Card',
+      type: 'digital',
+      icon: '💳',
+      description: 'The RFID card cloned by Victor Finch to access the lab.',
+      foundAt: 'Bio-Research Gate Logs',
+      isUnlocked: false,
+      unlockCondition: 'step_2',
+      details: 'Card was revoked in March, but RFID clone was accepted by lock system.',
+    },
+    {
+      id: 'access_log_scan',
+      name: 'Intrusion Access Entry Sighting',
+      type: 'digital',
+      icon: '🔐',
+      description: 'Access scan logs from the Bio-Research Lab entrance log.',
+      foundAt: 'Access Gate Logs',
+      isUnlocked: false,
+      unlockCondition: 'step_3',
+      details: 'Pass ID 2 entered Bio-Research Lab at 02:45:00.',
+    },
+  ],
+  answer: {
+    culpritId: 'victor_finch',
+    motive: 'Professional revenge. Victor Finch wanted to steal vaccine formula files and sell them to make up for his dismissal and loss of income.',
+    keyEvidence: ['matching_passes', 'forged_pass_holder', 'access_log_scan'],
+  },
+};
+
+export default case012;

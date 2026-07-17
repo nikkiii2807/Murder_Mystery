@@ -1,0 +1,365 @@
+/* Crime Scene Custom Styles */
+
+.crimescene-container {
+  display: flex;
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg-primary);
+}
+
+/* Sidebar / Dossier Panel */
+.crimescene-sidebar {
+  width: 320px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  padding: 1.25rem;
+  gap: 1.25rem;
+}
+
+.crimescene-section-title {
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--gold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.15);
+  padding-bottom: 0.35rem;
+}
+
+/* Officer To-Do List */
+.officer-todo-list {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.875rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.todo-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.625rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  transition: all var(--transition-fast);
+}
+
+.todo-checkbox {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  margin-top: 2px;
+  transition: all var(--transition-fast);
+}
+
+.todo-item.completed {
+  color: var(--text-muted);
+}
+
+.todo-item.completed .todo-checkbox {
+  background: var(--green);
+  border-color: var(--green);
+  color: #000;
+  font-weight: bold;
+}
+
+.todo-item.active {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.todo-item.active .todo-checkbox {
+  border-color: var(--gold);
+  background: rgba(201, 168, 76, 0.1);
+  box-shadow: 0 0 6px var(--gold-glow);
+  animation: todoPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes todoPulse {
+  0%, 100% { border-color: rgba(201, 168, 76, 0.4); }
+  50% { border-color: var(--gold); box-shadow: 0 0 10px rgba(201, 168, 76, 0.3); }
+}
+
+.todo-item.locked {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.todo-title {
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.todo-desc {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* Forensics Inspector Panel */
+.forensics-inspector {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-height: 180px;
+  position: relative;
+  transition: all var(--transition-base);
+}
+
+.inspector-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--text-muted);
+  text-align: center;
+  font-size: 0.75rem;
+  gap: 0.5rem;
+  padding: 2rem 1rem;
+}
+
+.inspector-header {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.inspector-icon-box {
+  width: 44px;
+  height: 44px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+}
+
+.inspector-name {
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.inspector-label {
+  font-size: 0.68rem;
+  color: var(--gold);
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.inspector-details {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  background: rgba(0,0,0,0.2);
+  padding: 0.625rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255,255,255,0.02);
+}
+
+/* Blueprint Main View */
+.crimescene-blueprint-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+.blueprint-canvas {
+  flex: 1;
+  position: relative;
+  background-color: #050b14;
+  border: 1px dashed rgba(30, 144, 255, 0.2);
+  margin: 1.25rem;
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.8), 0 0 20px rgba(30, 144, 255, 0.05);
+}
+
+.blueprint-grid {
+  position: absolute;
+  inset: 0;
+  background-image: 
+    linear-gradient(rgba(30, 144, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 144, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(rgba(30, 144, 255, 0.06) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(30, 144, 255, 0.06) 2px, transparent 2px);
+  background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+  pointer-events: none;
+}
+
+/* Radar ping hot-spots */
+.blueprint-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--transition-fast);
+}
+
+.blueprint-hotspot:hover {
+  transform: translate(-50%, -50%) scale(1.15);
+}
+
+.radar-ring {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--gold);
+  background: rgba(201, 168, 76, 0.05);
+  box-shadow: 0 0 8px var(--gold-glow);
+}
+
+.radar-ring::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1px dashed rgba(201, 168, 76, 0.4);
+  animation: radarPulse 2s linear infinite;
+}
+
+.radar-ring::after {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 168, 76, 0.15);
+  animation: radarPulse2 2s linear infinite;
+}
+
+@keyframes radarPulse {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { opacity: 0.5; }
+  100% { transform: scale(1.3); opacity: 0; }
+}
+
+@keyframes radarPulse2 {
+  0% { transform: scale(0.7); opacity: 0; }
+  40% { opacity: 0.3; }
+  100% { transform: scale(1.6); opacity: 0; }
+}
+
+.radar-crosshair {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  color: var(--gold-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  font-weight: bold;
+}
+
+.blueprint-hotspot.active .radar-ring {
+  border-color: var(--blue-light);
+  box-shadow: 0 0 12px var(--blue-glow);
+}
+.blueprint-hotspot.active .radar-ring::before,
+.blueprint-hotspot.active .radar-ring::after {
+  border-color: var(--blue);
+}
+.blueprint-hotspot.active .radar-crosshair {
+  color: var(--blue-light);
+}
+
+/* Room technical lines */
+.technical-line {
+  position: absolute;
+  background: rgba(30, 144, 255, 0.12);
+  pointer-events: none;
+}
+
+.room-boundary {
+  position: absolute;
+  border: 1px solid rgba(30, 144, 255, 0.15);
+  background: rgba(30, 144, 255, 0.01);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.room-label {
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: rgba(30, 144, 255, 0.4);
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+.technical-stamp {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: rgba(30, 144, 255, 0.25);
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.blueprint-legend {
+  position: absolute;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  background: rgba(5, 11, 20, 0.85);
+  border: 1px solid rgba(30, 144, 255, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.65rem;
+  color: rgba(30, 144, 255, 0.6);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}

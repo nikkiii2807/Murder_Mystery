@@ -1,0 +1,232 @@
+import type { Case } from '../../types/game';
+
+const case015: Case = {
+  id: 'case_015',
+  caseNumber: 'CIB-2024-015',
+  title: 'The Corrupt Transaction',
+  subtitle: 'Pharmaceutical purchase fraud at Ravenwood Hospital',
+  crimeType: 'fraud',
+  difficulty: 'intermediate',
+  district: 'hospital',
+  sqlFocus: ['GROUP_BY', 'HAVING'],
+  xpReward: 300,
+  coinsReward: 150,
+  unlockRequirement: 1400,
+  date: '2024-04-22',
+  location: 'Ravenwood Medical Center, Hospital District',
+  assignedOfficer: 'Det. Alex Mercer',
+  priority: 'high',
+  narrative: {
+    briefing: `The audit division of Ravenwood Hospital has noticed massive pricing discrepancies in drug orders. Several departments are ordering drug batches at heavily inflated prices, suggesting a kickback scheme. We need to GROUP the purchases by department and filter for those with high total spending using HAVING to find the corrupt administrator.`,
+    sceneDescription: `Hospital administrative office. Shelves lined with financial ledgers. A desk with a laptop displaying purchase invoices. Several prescription forms on the desk bear an unusual purple ink signature.`,
+    detectiveNotes: [
+      'Contrast drug purchasing volumes across hospital departments.',
+      'Group purchases by department name to list total order counts.',
+      'Use HAVING to find departments whose total drug purchase cost exceeds 50,000 INR.',
+      'Check details of Cardiology drug purchases to identify who signed the CardioMax transactions.',
+    ],
+    resolution: `Filtering department purchases using HAVING SUM(quantity * unit_price) > 50000 isolated the Cardiology department with an alarming 1,20,000 INR expenditure. Tracing the transactions led to Dr. Raymond, who had set up a kickback arrangement with shell drug manufacturers. He confessed during interrogation.`,
+  },
+  database: {
+    schema: `
+CREATE TABLE drug_purchases (
+  purchase_id INTEGER PRIMARY KEY,
+  department_name TEXT,
+  drug_name TEXT,
+  quantity INTEGER,
+  unit_price INTEGER,
+  approved_by TEXT
+);
+CREATE TABLE hospital_departments (
+  dept_id INTEGER PRIMARY KEY,
+  name TEXT,
+  budget INTEGER,
+  director TEXT
+);`,
+    seed: `
+INSERT INTO drug_purchases VALUES
+(201,'Pediatrics','Amoxicillin',100,50,'Dr. Sunita'),
+(202,'Cardiology','CardioMax',50,2000,'Dr. Raymond'),
+(203,'Pediatrics','Paracetamol',200,10,'Dr. Sunita'),
+(204,'Cardiology','BetaBlock',100,200,'Dr. Raymond'),
+(205,'Neurology','NeuroRelax',10,1500,'Dr. Arthur'),
+(206,'Neurology','MigraShield',20,400,'Dr. Arthur');
+
+INSERT INTO hospital_departments VALUES
+(1,'Pediatrics',500000,'Dr. Sunita'),
+(2,'Cardiology',1500000,'Dr. Raymond'),
+(3,'Neurology',1200000,'Dr. Arthur');`,
+    tables: [
+      {
+        name: 'drug_purchases',
+        description: 'Drug procurement orders placed by hospital departments',
+        columns: [
+          { name: 'purchase_id', type: 'INTEGER', description: 'Unique order ID' },
+          { name: 'department_name', type: 'TEXT', description: 'Procuring department' },
+          { name: 'drug_name', type: 'TEXT', description: 'Name of the drug ordered' },
+          { name: 'quantity', type: 'INTEGER', description: 'Units purchased' },
+          { name: 'unit_price', type: 'INTEGER', description: 'Cost per unit in INR' },
+          { name: 'approved_by', type: 'TEXT', description: 'Approving physician' },
+        ],
+      },
+    ],
+  },
+  steps: [
+    {
+      id: 1,
+      title: 'Tally Orders by Department',
+      description: 'Group the drug purchases by department_name and count the total number of orders placed.',
+      queryPrompt: 'Write a query to SELECT department_name and the COUNT of purchases, grouped by department_name.',
+      hint1: 'Use GROUP BY department_name.',
+      hint2: 'SELECT department_name, COUNT(*) FROM drug_purchases GROUP BY department_name;',
+      hint3: 'SELECT department_name, COUNT(*) FROM drug_purchases GROUP BY department_name;',
+      solutionQuery: 'SELECT department_name, COUNT(*) FROM drug_purchases GROUP BY department_name;',
+      unlocksEvidence: ['dept_order_tally'],
+      revealedClue: 'Both Pediatrics and Cardiology have placed multiple orders. Now we need to calculate total spending per department.',
+      validationType: 'row_count',
+      validationTarget: '3',
+    },
+    {
+      id: 2,
+      title: 'Find High-Spending Departments',
+      description: 'Find departments whose total purchase cost (SUM of quantity * unit_price) exceeds 50,000 INR using a HAVING clause.',
+      queryPrompt: 'Write a query to select department_name and total cost (quantity * unit_price), grouped by department_name, having total cost > 50000.',
+      hint1: 'Use SUM(quantity * unit_price) and a HAVING clause at the end of the query.',
+      hint2: 'SELECT department_name, SUM(quantity * unit_price) FROM drug_purchases GROUP BY department_name HAVING SUM(quantity * unit_price) > 50000;',
+      hint3: 'SELECT department_name, SUM(quantity * unit_price) FROM drug_purchases GROUP BY department_name HAVING SUM(quantity * unit_price) > 50000;',
+      solutionQuery: 'SELECT department_name, SUM(quantity * unit_price) FROM drug_purchases GROUP BY department_name HAVING SUM(quantity * unit_price) > 50000;',
+      unlocksEvidence: ['high_spend_depts'],
+      revealedClue: 'Cardiology has spent 1,20,000 INR in total — an extreme sum compared to other departments. Let\'s inspect their transactions.',
+      validationType: 'value_contains',
+      validationTarget: 'Cardiology',
+    },
+    {
+      id: 3,
+      title: 'Identify Approver of CardioMax',
+      description: 'Filter drug_purchases to check details of Cardiology orders specifically for the expensive drug "CardioMax".',
+      queryPrompt: 'Write a query to find all columns in drug_purchases where department_name is "Cardiology" and drug_name is "CardioMax".',
+      hint1: "Use WHERE department_name = 'Cardiology' AND drug_name = 'CardioMax'.",
+      hint2: "SELECT * FROM drug_purchases WHERE department_name = 'Cardiology' AND drug_name = 'CardioMax';",
+      hint3: "SELECT * FROM drug_purchases WHERE department_name = 'Cardiology' AND drug_name = 'CardioMax';",
+      solutionQuery: "SELECT * FROM drug_purchases WHERE department_name = 'Cardiology' AND drug_name = 'CardioMax';",
+      unlocksEvidence: ['cardiomax_invoice'],
+      unlocksDialogue: 'dr_raymond',
+      revealedClue: 'The CardioMax order was approved by Dr. Raymond. The unit cost was inflated by 400% compared to standard medical indexes.',
+      validationType: 'value_contains',
+      validationTarget: 'Dr. Raymond',
+    },
+  ],
+  suspects: [
+    {
+      id: 'dr_raymond',
+      name: 'Dr. Raymond',
+      age: 51,
+      occupation: 'Chief of Cardiology',
+      avatar: '👨‍⚕️',
+      description: 'The senior director of Cardiology. Had sole approval rights for the department\'s medications.',
+      alibi: 'Claims he was in intensive surgeries and trusted his billing secretary.',
+      criminalHistory: [],
+      relationships: [],
+      financialStatus: 'wealthy',
+      isGuilty: true,
+      dialogues: [
+        {
+          triggeredBy: 'step_3',
+          lines: [
+            { speaker: 'detective', text: 'Dr. Raymond, you approved the purchase of CardioMax at 2,000 INR per unit. Standard price is 500 INR.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'We required special fast-tracked shipping. There are costs to saving lives, detective.', emotion: 'confident' },
+            { speaker: 'detective', text: 'The kickbacks were routed to a bank account in Cayman under the name "Pinnacle Holdings" — matching your sister\'s address.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'Okay! I needed the money. Private schooling, house mortgages... the hospital pays peanuts for Chief roles. I will settle with the auditor.', emotion: 'sad' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'dr_sunita',
+      name: 'Dr. Sunita',
+      age: 44,
+      occupation: 'Head of Pediatrics',
+      avatar: '👩‍⚕️',
+      description: 'The director of Pediatrics, whose budgets show clean, low-cost medication tallies.',
+      alibi: 'Was holding clinical checkups in the children\'s wing.',
+      relationships: [],
+      criminalHistory: [],
+      financialStatus: 'middle',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_1',
+          lines: [
+            { speaker: 'detective', text: 'Did you notice any unusual billing requests from Cardiology, Dr. Sunita?', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'I noticed they were getting brand-name compounds instead of generics, but Dr. Raymond insisted they were clinically superior.', emotion: 'neutral' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'nurse_adams',
+      name: 'Nurse Adams',
+      age: 36,
+      occupation: 'Medication Supply Clerk',
+      avatar: '🏥',
+      description: 'The clerk who logs deliveries at the hospital basement receiving docks.',
+      alibi: 'Was sorting ward sheets in the laundry floor.',
+      relationships: [],
+      criminalHistory: [],
+      financialStatus: 'poor',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_1',
+          lines: [
+            { speaker: 'detective', text: 'Did you witness Dr. Raymond signing off on the CardioMax crates?', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'Yes, he came down personally to sign the delivery manifest. Normally, clerks handle that. He was very anxious to get those specific crates.', emotion: 'neutral' },
+          ],
+        },
+      ],
+    },
+  ],
+  witnesses: [],
+  evidence: [
+    {
+      id: 'dept_order_tally',
+      name: 'Department Drug Order Tally',
+      type: 'digital',
+      icon: '📊',
+      description: 'Summary count of orders placed per department.',
+      foundAt: 'Auditing system',
+      isUnlocked: false,
+      unlockCondition: 'step_1',
+      details: 'Cardiology has placed multiple high-cost orders.',
+    },
+    {
+      id: 'high_spend_depts',
+      name: 'HAVING High Cost Departments',
+      type: 'financial',
+      icon: '💰',
+      description: 'List of departments spending over 50,000 INR.',
+      foundAt: 'Finance database',
+      isUnlocked: false,
+      unlockCondition: 'step_2',
+      details: 'Cardiology spent 1,20,000 INR on drug orders.',
+    },
+    {
+      id: 'cardiomax_invoice',
+      name: 'CardioMax Approved Invoice',
+      type: 'document',
+      icon: '📄',
+      description: 'Approved prescription invoice signed by Raymond.',
+      foundAt: 'Cardiology filing cabinet',
+      isUnlocked: false,
+      unlockCondition: 'step_3',
+      details: 'Inflated CardioMax purchase order approved by Dr. Raymond.',
+    },
+  ],
+  answer: {
+    culpritId: 'dr_raymond',
+    motive: 'Financial greed. Dr. Raymond set up an inflated procurement scheme with shell medical suppliers, taking huge financial kickbacks from the overpriced drug deliveries.',
+    keyEvidence: ['dept_order_tally', 'high_spend_depts', 'cardiomax_invoice'],
+  },
+};
+
+export default case015;

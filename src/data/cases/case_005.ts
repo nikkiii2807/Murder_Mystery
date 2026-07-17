@@ -1,0 +1,372 @@
+import type { Case } from '../../types/game';
+
+const case005: Case = {
+  id: 'case_005',
+  caseNumber: 'CIB-2024-005',
+  title: 'Page Turner',
+  subtitle: 'Rare first-edition books vanish from Ravenwood Public Library',
+  crimeType: 'theft',
+  difficulty: 'beginner',
+  district: 'university',
+  sqlFocus: ['LIKE'],
+  xpReward: 90,
+  coinsReward: 180,
+  unlockRequirement: 220,
+  date: '2024-03-20',
+  location: 'Ravenwood Public Library, Rare Books Section',
+  assignedOfficer: 'Sgt. Helen Park',
+  priority: 'medium',
+  narrative: {
+    briefing: `Seven rare first-edition books have been stolen from Ravenwood Public Library's restricted Rare Books section over the past month. The books range in value from ₹80,000 to ₹5 lakh each. Every title was checked out on a single library card belonging to a "Dr. Smith" — but that name is an alias registered with a fake address. Three people had recent access to the rare collection. Your job: use the loan records, card registry, and the library's login trace to strip away the alias and put a real name to the thief.`,
+    sceneDescription: `Rare Books Section, Level 3. Seven empty slots in the restricted collection. Every book was checked out using card #RW-9042, registered to "Dr. Smith" at a fake address. Two other readers — Anita Rao and Kumar Sen — also used the library recently, but on verified cards. Somewhere in the data is the person hiding behind "Dr. Smith".`,
+    detectiveNotes: [
+      'All 7 stolen books were borrowed on card #RW-9042 ("Dr. Smith").',
+      'Books share a theme — all 19th-century English literature. Use LIKE to spot the pattern.',
+      'The "Dr. Smith" card is registered to a fake address and unverified identity.',
+      'Two other readers used verified cards — rule them in or out.',
+      "The library logs every login's IP. Trace card RW-9042's IP to a real person.",
+      'Whoever that IP belongs to is the real thief behind the alias.',
+    ],
+    resolution: `LIKE patterns confirmed all 7 stolen books were 19th-century English first editions. The "Dr. Smith" card was a fraud — and the library's login trace showed card RW-9042 always connected from IP 192.168.7.42, the network at Grove Street Antiques, owned by rare-book dealer Elliot Marsh. "Dr. Smith" was Elliot Marsh all along. Anita Rao and Kumar Sen used verified cards and returned their books; they were never involved. Marsh had been selling the stolen first editions to private European collectors through anonymous auctions.`,
+  },
+  database: {
+    schema: `
+CREATE TABLE books (
+  book_id INTEGER PRIMARY KEY,
+  title TEXT NOT NULL,
+  author TEXT,
+  genre TEXT,
+  century TEXT,
+  condition TEXT,
+  value_inr INTEGER,
+  status TEXT
+);
+
+CREATE TABLE borrowing_records (
+  record_id INTEGER PRIMARY KEY,
+  book_id INTEGER,
+  card_number TEXT,
+  borrower_name TEXT,
+  borrow_date TEXT,
+  due_date TEXT,
+  return_date TEXT,
+  status TEXT
+);
+
+CREATE TABLE library_cards (
+  card_id INTEGER PRIMARY KEY,
+  card_number TEXT,
+  holder_name TEXT,
+  registered_address TEXT,
+  email TEXT,
+  phone TEXT,
+  is_verified INTEGER
+);
+
+CREATE TABLE login_trace (
+  trace_id INTEGER PRIMARY KEY,
+  card_number TEXT,
+  ip_address TEXT,
+  location TEXT,
+  traced_person TEXT
+);
+    `,
+    seed: `
+INSERT INTO books VALUES
+(1, 'Great Expectations', 'Charles Dickens', 'Novel', '19th Century', 'excellent', 250000, 'stolen'),
+(2, 'Pride and Prejudice', 'Jane Austen', 'Novel', '19th Century', 'good', 180000, 'stolen'),
+(3, 'Jane Eyre', 'Charlotte Bronte', 'Novel', '19th Century', 'fair', 320000, 'stolen'),
+(4, 'The Pickwick Papers', 'Charles Dickens', 'Novel', '19th Century', 'excellent', 500000, 'stolen'),
+(5, 'Wuthering Heights', 'Emily Bronte', 'Novel', '19th Century', 'good', 280000, 'stolen'),
+(6, 'The Mayor of Casterbridge', 'Thomas Hardy', 'Novel', '19th Century', 'fair', 150000, 'stolen'),
+(7, 'Tess of the dUrbervilles', 'Thomas Hardy', 'Novel', '19th Century', 'good', 200000, 'stolen'),
+(8, 'The Invisible Man', 'H.G. Wells', 'Novel', '19th Century', 'good', 120000, 'available'),
+(9, 'Around the World in 80 Days', 'Jules Verne', 'Novel', '19th Century', 'excellent', 90000, 'available'),
+(10, 'Modern Chemistry', 'Various', 'Science', '20th Century', 'poor', 40000, 'available'),
+(11, 'Calculus Principles', 'Various', 'Science', '20th Century', 'fair', 25000, 'available'),
+(12, 'History of Ravenwood', 'Local Press', 'History', '20th Century', 'good', 15000, 'available');
+
+INSERT INTO borrowing_records VALUES
+(1, 1, 'RW-9042', 'Dr. Smith', '2024-02-15', '2024-03-15', NULL, 'overdue'),
+(2, 2, 'RW-9042', 'Dr. Smith', '2024-02-17', '2024-03-17', NULL, 'overdue'),
+(3, 3, 'RW-9042', 'Dr. Smith', '2024-02-20', '2024-03-20', NULL, 'overdue'),
+(4, 4, 'RW-9042', 'Dr. Smith', '2024-02-22', '2024-03-22', NULL, 'overdue'),
+(5, 5, 'RW-9042', 'Dr. Smith', '2024-02-25', '2024-03-25', NULL, 'overdue'),
+(6, 6, 'RW-9042', 'Dr. Smith', '2024-02-28', '2024-03-28', NULL, 'overdue'),
+(7, 7, 'RW-9042', 'Dr. Smith', '2024-03-01', '2024-04-01', NULL, 'overdue'),
+(8, 8, 'RW-1021', 'Anita Rao', '2024-03-10', '2024-04-10', NULL, 'active'),
+(9, 9, 'RW-2045', 'Kumar Sen', '2024-03-05', '2024-04-05', '2024-03-15', 'returned');
+
+INSERT INTO library_cards VALUES
+(1, 'RW-9042', 'Dr. Smith', '45 Fake St, Nowhere', 'notreal@nomail.com', NULL, 0),
+(2, 'RW-1021', 'Anita Rao', '12 Marina Lane, Downtown', 'anita.rao@gmail.com', '+91-99001-12233', 1),
+(3, 'RW-2045', 'Kumar Sen', '7 College Road, University', 'ksen@rmail.com', '+91-88990-22110', 1);
+
+INSERT INTO login_trace VALUES
+(1, 'RW-9042', '192.168.7.42', 'Grove Street Antiques', 'Elliot Marsh'),
+(2, 'RW-9042', '192.168.7.42', 'Grove Street Antiques', 'Elliot Marsh'),
+(3, 'RW-1021', '10.0.14.5', 'University Dorm B', 'Anita Rao'),
+(4, 'RW-2045', '10.0.14.9', 'College Road Flat', 'Kumar Sen');
+    `,
+    tables: [
+      {
+        name: 'books',
+        description: 'Library book catalog (rare books section)',
+        columns: [
+          { name: 'book_id', type: 'INTEGER', description: 'Book ID' },
+          { name: 'title', type: 'TEXT', description: 'Book title' },
+          { name: 'author', type: 'TEXT', description: 'Author name' },
+          { name: 'genre', type: 'TEXT', description: 'Genre' },
+          { name: 'century', type: 'TEXT', description: 'Century of publication' },
+          { name: 'condition', type: 'TEXT', description: 'Physical condition' },
+          { name: 'value_inr', type: 'INTEGER', description: 'Estimated value in INR' },
+          { name: 'status', type: 'TEXT', description: 'available, stolen, or active loan' },
+        ],
+      },
+      {
+        name: 'borrowing_records',
+        description: 'All book borrowing activity',
+        columns: [
+          { name: 'record_id', type: 'INTEGER', description: 'Record ID' },
+          { name: 'book_id', type: 'INTEGER', description: 'Which book' },
+          { name: 'card_number', type: 'TEXT', description: 'Library card used' },
+          { name: 'borrower_name', type: 'TEXT', description: 'Borrower name' },
+          { name: 'borrow_date', type: 'TEXT', description: 'When borrowed' },
+          { name: 'due_date', type: 'TEXT', description: 'When due' },
+          { name: 'return_date', type: 'TEXT', description: 'When returned (NULL if not returned)' },
+          { name: 'status', type: 'TEXT', description: 'active, returned, or overdue' },
+        ],
+      },
+      {
+        name: 'library_cards',
+        description: 'Registered library card holders',
+        columns: [
+          { name: 'card_id', type: 'INTEGER', description: 'Card ID' },
+          { name: 'card_number', type: 'TEXT', description: 'Card number' },
+          { name: 'holder_name', type: 'TEXT', description: 'Name on card' },
+          { name: 'registered_address', type: 'TEXT', description: 'Address registered' },
+          { name: 'email', type: 'TEXT', description: 'Email address' },
+          { name: 'phone', type: 'TEXT', description: 'Phone number' },
+          { name: 'is_verified', type: 'INTEGER', description: '1 = verified identity, 0 = unverified' },
+        ],
+      },
+      {
+        name: 'login_trace',
+        description: 'Digital forensics: every card login traced to an IP, location and real person',
+        columns: [
+          { name: 'trace_id', type: 'INTEGER', description: 'Trace record ID' },
+          { name: 'card_number', type: 'TEXT', description: 'Card used to log in' },
+          { name: 'ip_address', type: 'TEXT', description: 'IP address of the login' },
+          { name: 'location', type: 'TEXT', description: 'Physical location the IP resolves to' },
+          { name: 'traced_person', type: 'TEXT', description: 'Real person the IP is registered to' },
+        ],
+      },
+    ],
+  },
+  steps: [
+    {
+      id: 1,
+      title: 'Find Stolen Books',
+      description: "Search the books table for all books whose status contains 'stolen'. Use LIKE for the pattern match.",
+      queryPrompt: "Find all books where the status is 'stolen'.",
+      hint1: 'Use the WHERE clause to filter by the status column.',
+      hint2: "You can use LIKE 'stolen' or = 'stolen' here. LIKE is useful when searching for partial matches.",
+      hint3: "SELECT * FROM books WHERE status LIKE 'stolen';",
+      solutionQuery: "SELECT * FROM books WHERE status LIKE 'stolen';",
+      unlocksEvidence: ['stolen_book_list'],
+      revealedClue: '7 stolen books. All 19th-century English literature. This is a collector targeting a very specific type of book.',
+      validationType: 'row_count',
+      validationTarget: '7',
+    },
+    {
+      id: 2,
+      title: 'Search by Author Pattern',
+      description: 'Two of the stolen books are by Charles Dickens. Use LIKE to find all books by authors whose name starts with "Charles".',
+      queryPrompt: "Find all books where the author's name starts with 'Charles'.",
+      hint1: 'LIKE can match partial text. The % symbol is a wildcard that matches any characters.',
+      hint2: "author LIKE 'Charles%' means: starts with 'Charles', followed by anything.",
+      hint3: "SELECT * FROM books WHERE author LIKE 'Charles%';",
+      solutionQuery: "SELECT * FROM books WHERE author LIKE 'Charles%';",
+      unlocksEvidence: ['dickens_connection'],
+      revealedClue: "Two Dickens first editions stolen. The thief knows exactly what they want — the most valuable 19th-century novels. Check who borrowed these.",
+      validationType: 'row_count',
+      validationTarget: '2',
+    },
+    {
+      id: 3,
+      title: 'Trace the Fake Card',
+      description: "All stolen books were borrowed using the same card. Find all borrowing records where the card_number is 'RW-9042'.",
+      queryPrompt: "Find all borrowing records for card number 'RW-9042'.",
+      hint1: "Look in borrowing_records for a specific card_number.",
+      hint2: "Use WHERE card_number = 'RW-9042'.",
+      hint3: "SELECT * FROM borrowing_records WHERE card_number = 'RW-9042';",
+      solutionQuery: "SELECT * FROM borrowing_records WHERE card_number = 'RW-9042';",
+      unlocksEvidence: ['fake_card_history'],
+      revealedClue: '7 overdue books, all borrowed by "Dr. Smith" on card RW-9042, none returned. But "Dr. Smith" is an alias with a fake address. We need the real person — trace the card\'s logins.',
+      validationType: 'row_count',
+      validationTarget: '7',
+    },
+    {
+      id: 4,
+      title: 'Unmask the Real Thief',
+      description: "The alias is a dead end — but the library logs every login's IP and resolves it to a real person. Search the login_trace table for card RW-9042 to reveal who is really behind \"Dr. Smith\".",
+      queryPrompt: "Find the login trace records for card number 'RW-9042' and see who they are traced to.",
+      hint1: 'The login_trace table maps each card login to an IP, a location, and a real, traced person.',
+      hint2: "Filter login_trace by the fake card: WHERE card_number = 'RW-9042'.",
+      hint3: "SELECT * FROM login_trace WHERE card_number = 'RW-9042';",
+      solutionQuery: "SELECT * FROM login_trace WHERE card_number = 'RW-9042';",
+      unlocksEvidence: ['ip_trace_result'],
+      unlocksDialogue: 'elliot_marsh',
+      revealedClue: 'Card RW-9042 always logged in from IP 192.168.7.42 — the network at Grove Street Antiques, owned by rare-book dealer Elliot Marsh. "Dr. Smith" is Elliot Marsh. Bring him in.',
+      validationType: 'value_contains',
+      validationTarget: 'Elliot Marsh',
+    },
+  ],
+  suspects: [
+    {
+      id: 'elliot_marsh',
+      name: 'Elliot Marsh',
+      age: 47,
+      occupation: 'Rare Book Dealer (Grove Street Antiques)',
+      avatar: '📚',
+      description: 'A rare book dealer whose shop network (IP 192.168.7.42) is the source of every login on the fraudulent "Dr. Smith" card RW-9042.',
+      alibi: 'Claims he has never held a library card and never visited the rare books section.',
+      criminalHistory: ['Suspected in 2021 Edinburgh rare book theft — never charged'],
+      relationships: [],
+      financialStatus: 'wealthy',
+      isGuilty: true,
+      dialogues: [
+        {
+          triggeredBy: 'step_4',
+          lines: [
+            { speaker: 'detective', text: 'Mr. Marsh. Or should I say — Dr. Smith?', emotion: 'neutral' },
+            { speaker: 'suspect', text: "I don't know what you're talking about. I've never even owned a library card.", emotion: 'confident' },
+            { speaker: 'detective', text: 'Card RW-9042 logged in seven times — every single login from IP 192.168.7.42. That is the network inside your shop, Grove Street Antiques.', emotion: 'neutral' },
+            { speaker: 'suspect', text: '...', emotion: 'nervous' },
+            { speaker: 'detective', text: 'Seven first editions. All listed anonymously on European auction sites in the last three weeks.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'They are masterpieces. They deserve collectors who appreciate them, not a shelf gathering dust.', emotion: 'angry' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'anita_rao',
+      name: 'Anita Rao',
+      age: 21,
+      occupation: 'Literature Student',
+      avatar: '🎓',
+      description: 'A university student with a verified library card (RW-1021). Currently has one book on an active, in-date loan.',
+      alibi: 'Borrowed "The Invisible Man" for a class; her card is verified and logins trace to her dorm.',
+      criminalHistory: [],
+      relationships: [],
+      financialStatus: 'poor',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_3',
+          lines: [
+            { speaker: 'detective', text: 'Ms. Rao, you were in the library recently.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'For my Victorian lit seminar, yes. I checked out one book — it is not even due yet. I have never been in the restricted section.', emotion: 'neutral' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'kumar_sen',
+      name: 'Kumar Sen',
+      age: 34,
+      occupation: 'History Teacher',
+      avatar: '🧑‍🏫',
+      description: 'A schoolteacher with a verified card (RW-2045). Borrowed one novel and returned it early.',
+      alibi: 'Returned his book ten days before it was due; logins trace to his flat on College Road.',
+      criminalHistory: [],
+      relationships: [],
+      financialStatus: 'middle',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_3',
+          lines: [
+            { speaker: 'detective', text: 'Mr. Sen, you used the library this month.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'I borrowed a Jules Verne and returned it early — I always do. Check the record. Rare first editions? I could never afford the fines, let alone the books.', emotion: 'confident' },
+          ],
+        },
+      ],
+    },
+  ],
+  witnesses: [
+    {
+      id: 'w1',
+      name: 'Librarian Ms. Parveen',
+      age: 60,
+      occupation: 'Senior Librarian',
+      reliabilityScore: 9,
+      statement: 'The man who used card RW-9042 was well-dressed, knew exactly what he wanted. He never lingered — always came in, found the book, and left. Very methodical.',
+      location: 'Rare Books Section, Library',
+      timeInterviewed: '16:00',
+    },
+  ],
+  evidence: [
+    {
+      id: 'stolen_book_list',
+      name: 'Stolen Books List',
+      type: 'document',
+      icon: '📖',
+      description: 'All 7 stolen books and their values',
+      foundAt: 'Library Catalog',
+      isUnlocked: false,
+      unlockCondition: 'step_1',
+      details: 'Total value stolen: ₹18.8 lakh. All 19th-century literature.',
+    },
+    {
+      id: 'dickens_connection',
+      name: 'Dickens Pattern',
+      type: 'document',
+      icon: '✍️',
+      description: 'Author pattern analysis',
+      foundAt: 'Library Database',
+      isUnlocked: false,
+      unlockCondition: 'step_2',
+      details: '2 Dickens. 2 Brontë. 2 Hardy. All Victorian era.',
+    },
+    {
+      id: 'fake_card_history',
+      name: 'Fake Card Borrowing History',
+      type: 'document',
+      icon: '🃏',
+      description: 'All borrowing under card RW-9042',
+      foundAt: 'Library Database',
+      isUnlocked: false,
+      unlockCondition: 'step_3',
+      details: '7 loans, all overdue, all stolen. Card registered with fake identity.',
+    },
+    {
+      id: 'ip_trace_result',
+      name: 'Login IP Trace',
+      type: 'digital',
+      icon: '🛰️',
+      description: 'Every RW-9042 login resolved to a single IP and person',
+      foundAt: 'Library Server Logs',
+      isUnlocked: false,
+      unlockCondition: 'step_4',
+      details: 'IP 192.168.7.42 → Grove Street Antiques → Elliot Marsh.',
+    },
+    {
+      id: 'fake_address',
+      name: 'Fraudulent Library Card',
+      type: 'document',
+      icon: '🪪',
+      description: 'Card RW-9042 with fake address "45 Fake St, Nowhere"',
+      foundAt: 'Library Card Registry',
+      isUnlocked: true,
+      details: 'Unverified identity. No phone. Suspicious email.',
+    },
+  ],
+  answer: {
+    culpritId: 'elliot_marsh',
+    motive: 'Elliot Marsh created a fraudulent "Dr. Smith" library card to systematically steal Victorian-era rare first editions, which he sold to private collectors in Europe through anonymous auction channels.',
+    keyEvidence: ['stolen_book_list', 'fake_card_history', 'ip_trace_result', 'fake_address'],
+  },
+};
+
+export default case005;

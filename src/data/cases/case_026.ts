@@ -1,0 +1,352 @@
+import type { Case } from '../../types/game';
+
+const case026: Case = {
+  id: 'case_026',
+  caseNumber: 'CIB-2024-026',
+  title: 'The Vanishing Prodigy',
+  subtitle: 'A star researcher is snatched from her lab the night before her breakthrough goes public',
+  crimeType: 'kidnapping',
+  difficulty: 'intermediate',
+  district: 'university',
+  sqlFocus: ['IN', 'SUBQUERY'],
+  xpReward: 400,
+  coinsReward: 400,
+  unlockRequirement: 5000,
+  date: '2024-05-30',
+  location: 'Nanotech Lab, Halloran Science Complex, Ravenwood University',
+  assignedOfficer: 'Det. Rosa Ibarra',
+  priority: 'critical',
+  narrative: {
+    briefing: `Dr. Mira Chandrasekhar, 34, was scheduled to unveil the world's first stable room-temperature solid-state battery at 9 AM. At 23:55 the night before, campus security found her lab door ajar, her prototype safe forced open, and a single torn keycard on the floor. Mira is gone. A hastily scrawled note reads: "The formula belongs to those who deserve it." Campus security maintains three databases: keycard access logs, a flagged-persons watchlist, registered campus vehicles, and the perimeter gate camera log. Your job is to cross-reference them. Use IN and NOT IN with subqueries to find which watchlisted individuals were inside the lab, then which vehicle at the gate does NOT belong on this campus.`,
+    sceneDescription: `The Nanotech Lab hums under emergency lighting. A reinforced prototype safe stands open and empty. Coffee, still warm, sits beside a scattered stack of formula sheets. A torn keycard lies near the door, its chip snapped in half. Through the window, the campus perimeter gate glows — its automatic plate reader blinking, having logged every vehicle that left tonight.`,
+    detectiveNotes: [
+      'Mira was working late alone; her prototype and master formula are missing from the safe.',
+      'Campus security keeps a flagged-persons watchlist of people with grievances against her research.',
+      'Step 1: use WHERE person_id IN (SELECT ... FROM flagged_persons) to see which flagged people badged into the Nanotech Lab.',
+      'Step 2: use WHERE plate NOT IN (SELECT plate FROM registered_vehicles) to find the intruder vehicle at the gate.',
+      'Combine both subqueries to isolate a single flagged person who entered after hours AND fled in an unregistered vehicle.',
+    ],
+    resolution: `By intersecting the watchlist with the lab access logs, two flagged people surfaced inside the Nanotech Lab: Prof. Anika Rao and Dr. Julian Voss. Rao, however, badged out and left in her registered campus car at 20:45 — hours before the abduction. The gate camera's plate reader caught one vehicle that was NOT in the registered set: van GX-7749, leaving at 22:52. A DMV lookup tied that van to Dr. Julian Voss — the same flagged researcher who badged into the lab at 22:10, long after hours. Voss, whose competing grant had been rejected, kidnapped Mira to seize her solid-state battery formula and pass it off as his own. Mira was found unharmed in the back of the van, recovered at a highway checkpoint.`,
+  },
+  database: {
+    schema: `
+CREATE TABLE keycard_access (
+  access_id INTEGER PRIMARY KEY,
+  person_id INTEGER,
+  person_name TEXT,
+  building TEXT,
+  access_time TEXT
+);
+CREATE TABLE flagged_persons (
+  person_id INTEGER PRIMARY KEY,
+  person_name TEXT,
+  threat_reason TEXT
+);
+CREATE TABLE registered_vehicles (
+  plate TEXT PRIMARY KEY,
+  owner_id INTEGER,
+  owner_name TEXT
+);
+CREATE TABLE gate_camera_log (
+  log_id INTEGER PRIMARY KEY,
+  plate TEXT,
+  owner_id INTEGER,
+  owner_name TEXT,
+  timestamp TEXT,
+  direction TEXT
+);`,
+    seed: `
+INSERT INTO keycard_access VALUES
+(1,101,'Mira Chandrasekhar','Nanotech Lab','18:00'),
+(2,208,'Marcus Dane','Nanotech Lab','19:30'),
+(3,202,'Anika Rao','Nanotech Lab','20:00'),
+(4,202,'Anika Rao','Library','15:10'),
+(5,208,'Marcus Dane','Library','20:30'),
+(6,205,'Julian Voss','Nanotech Lab','22:10'),
+(7,211,'Silas Kroft','Admin Block','09:05'),
+(8,220,'Officer Dale Munro','Nanotech Lab','23:40');
+
+INSERT INTO flagged_persons VALUES
+(202,'Anika Rao','Public authorship dispute with Dr. Chandrasekhar'),
+(205,'Julian Voss','Sent threats after his rival grant proposal was rejected'),
+(211,'Silas Kroft','Suspected corporate espionage for a foreign tech firm');
+
+INSERT INTO registered_vehicles VALUES
+('RVN-1100',101,'Mira Chandrasekhar'),
+('RVN-2231',202,'Anika Rao'),
+('RVN-8834',208,'Marcus Dane'),
+('RVN-3390',211,'Silas Kroft'),
+('RVN-5567',220,'Officer Dale Munro');
+
+INSERT INTO gate_camera_log VALUES
+(1,'RVN-8834',208,'Marcus Dane','20:20','exit'),
+(2,'RVN-2231',202,'Anika Rao','20:45','exit'),
+(3,'RVN-5567',220,'Officer Dale Munro','21:15','entry'),
+(4,'GX-7749',205,'Julian Voss','22:52','exit'),
+(5,'RVN-5567',220,'Officer Dale Munro','23:30','exit');`,
+    tables: [
+      {
+        name: 'keycard_access',
+        description: 'Keycard badge-in events across campus buildings',
+        columns: [
+          { name: 'access_id', type: 'INTEGER', description: 'Access event ID' },
+          { name: 'person_id', type: 'INTEGER', description: 'ID of the person who badged in' },
+          { name: 'person_name', type: 'TEXT', description: 'Name of the person' },
+          { name: 'building', type: 'TEXT', description: 'Building entered' },
+          { name: 'access_time', type: 'TEXT', description: 'Time of entry (HH:MM)' },
+        ],
+      },
+      {
+        name: 'flagged_persons',
+        description: 'Campus security watchlist of people with grievances against Dr. Chandrasekhar',
+        columns: [
+          { name: 'person_id', type: 'INTEGER', description: 'Person ID (matches keycard person_id)' },
+          { name: 'person_name', type: 'TEXT', description: 'Flagged person name' },
+          { name: 'threat_reason', type: 'TEXT', description: 'Why they were flagged' },
+        ],
+      },
+      {
+        name: 'registered_vehicles',
+        description: 'Vehicles with valid campus parking permits',
+        columns: [
+          { name: 'plate', type: 'TEXT', description: 'License plate' },
+          { name: 'owner_id', type: 'INTEGER', description: 'Owner person ID' },
+          { name: 'owner_name', type: 'TEXT', description: 'Registered owner name' },
+        ],
+      },
+      {
+        name: 'gate_camera_log',
+        description: 'Perimeter gate plate-reader log with DMV owner lookups',
+        columns: [
+          { name: 'log_id', type: 'INTEGER', description: 'Camera log ID' },
+          { name: 'plate', type: 'TEXT', description: 'Plate captured by the reader' },
+          { name: 'owner_id', type: 'INTEGER', description: 'DMV-resolved owner ID' },
+          { name: 'owner_name', type: 'TEXT', description: 'DMV-resolved owner name' },
+          { name: 'timestamp', type: 'TEXT', description: 'Time captured (HH:MM)' },
+          { name: 'direction', type: 'TEXT', description: 'entry or exit' },
+        ],
+      },
+    ],
+  },
+  steps: [
+    {
+      id: 1,
+      title: 'Cross-reference the watchlist against lab access',
+      description: 'Find every person who badged into the Nanotech Lab whose ID also appears on the flagged-persons watchlist. Use IN with a subquery.',
+      queryPrompt: 'Write a query that returns the distinct names of people who accessed the Nanotech Lab AND are on the flagged_persons watchlist.',
+      hint1: 'Filter keycard_access to building = \'Nanotech Lab\', then keep only rows whose person_id is in the watchlist.',
+      hint2: 'Use a subquery inside IN: WHERE person_id IN (SELECT person_id FROM flagged_persons).',
+      hint3: "SELECT DISTINCT person_name FROM keycard_access WHERE building = 'Nanotech Lab' AND person_id IN (SELECT person_id FROM flagged_persons);",
+      solutionQuery: "SELECT DISTINCT person_name FROM keycard_access WHERE building = 'Nanotech Lab' AND person_id IN (SELECT person_id FROM flagged_persons);",
+      unlocksEvidence: ['flagged_lab_access'],
+      unlocksDialogue: 'anika_rao',
+      revealedClue: 'Two flagged individuals were physically inside the Nanotech Lab: Prof. Anika Rao and Dr. Julian Voss. Both had motive. You need to separate the visitor from the abductor.',
+      validationType: 'value_contains',
+      validationTarget: 'Julian Voss',
+    },
+    {
+      id: 2,
+      title: 'Spot the vehicle that does not belong',
+      description: 'The gate camera logged every vehicle leaving campus. Find the plate at the gate that is NOT in the registered campus vehicle set — the intruder\'s ride.',
+      queryPrompt: 'Write a query that returns the plate(s) in gate_camera_log that are NOT registered campus vehicles.',
+      hint1: 'You want plates seen at the gate that have no matching row in registered_vehicles.',
+      hint2: 'Use NOT IN with a subquery: WHERE plate NOT IN (SELECT plate FROM registered_vehicles).',
+      hint3: 'SELECT DISTINCT plate FROM gate_camera_log WHERE plate NOT IN (SELECT plate FROM registered_vehicles);',
+      solutionQuery: 'SELECT DISTINCT plate FROM gate_camera_log WHERE plate NOT IN (SELECT plate FROM registered_vehicles);',
+      unlocksEvidence: ['unregistered_vehicle'],
+      unlocksDialogue: 'silas_kroft',
+      revealedClue: 'One plate stands out: van GX-7749, which left at 22:52. It carries no campus permit. Whoever drove it does not belong here.',
+      validationType: 'value_contains',
+      validationTarget: 'GX-7749',
+    },
+    {
+      id: 3,
+      title: 'Unmask the intruder vehicle\'s owner',
+      description: 'Combine both subqueries: find the DMV-resolved owner of the unregistered gate vehicle who is ALSO on the flagged-persons watchlist.',
+      queryPrompt: 'Write a query returning the owner_name from gate_camera_log for the unregistered vehicle whose owner_id is on the watchlist.',
+      hint1: 'Reuse the NOT IN subquery on registered_vehicles, then add a second condition on the watchlist.',
+      hint2: 'Combine two subqueries: WHERE plate NOT IN (SELECT plate FROM registered_vehicles) AND owner_id IN (SELECT person_id FROM flagged_persons).',
+      hint3: 'SELECT DISTINCT owner_name FROM gate_camera_log WHERE plate NOT IN (SELECT plate FROM registered_vehicles) AND owner_id IN (SELECT person_id FROM flagged_persons);',
+      solutionQuery: 'SELECT DISTINCT owner_name FROM gate_camera_log WHERE plate NOT IN (SELECT plate FROM registered_vehicles) AND owner_id IN (SELECT person_id FROM flagged_persons);',
+      unlocksEvidence: ['getaway_owner'],
+      revealedClue: 'The unregistered van GX-7749 belongs to Dr. Julian Voss — a flagged researcher. Anika Rao is cleared: her registered car left at 20:45. Voss is your prime suspect.',
+      validationType: 'value_contains',
+      validationTarget: 'Julian Voss',
+    },
+    {
+      id: 4,
+      title: 'Isolate the kidnapper',
+      description: 'Nail it down: the single flagged person who badged into the Nanotech Lab after 22:00 AND owns the unregistered getaway vehicle.',
+      queryPrompt: 'Write a query returning the person who entered the Nanotech Lab after 22:00, is flagged, and owns the unregistered gate vehicle.',
+      hint1: 'Start from keycard_access filtered to Nanotech Lab with access_time > \'22:00\'.',
+      hint2: 'Add two IN subqueries: one against flagged_persons, one against the owners of gate vehicles whose plate is NOT IN registered_vehicles.',
+      hint3: "SELECT DISTINCT person_name FROM keycard_access WHERE building = 'Nanotech Lab' AND access_time > '22:00' AND person_id IN (SELECT person_id FROM flagged_persons) AND person_id IN (SELECT owner_id FROM gate_camera_log WHERE plate NOT IN (SELECT plate FROM registered_vehicles));",
+      solutionQuery: "SELECT DISTINCT person_name FROM keycard_access WHERE building = 'Nanotech Lab' AND access_time > '22:00' AND person_id IN (SELECT person_id FROM flagged_persons) AND person_id IN (SELECT owner_id FROM gate_camera_log WHERE plate NOT IN (SELECT plate FROM registered_vehicles));",
+      unlocksEvidence: ['culprit_isolated'],
+      unlocksDialogue: 'julian_voss',
+      revealedClue: 'Exactly one name survives every filter: Dr. Julian Voss. Flagged, inside the lab at 22:10, fleeing in unregistered van GX-7749 at 22:52. The prodigy\'s kidnapper is unmasked.',
+      validationType: 'value_contains',
+      validationTarget: 'Julian Voss',
+    },
+  ],
+  suspects: [
+    {
+      id: 'julian_voss',
+      name: 'Dr. Julian Voss',
+      age: 47,
+      occupation: 'Materials Scientist (competing lab)',
+      avatar: '🧑‍🔬',
+      description: 'A once-celebrated materials scientist whose own solid-state battery grant was rejected months ago — in favor of Mira\'s project. Badged into the Nanotech Lab at 22:10 and left the campus in an unregistered van at 22:52.',
+      alibi: 'Claims he was home reviewing his own research all evening and never set foot on campus.',
+      criminalHistory: ['Sent threatening emails to the grant panel in 2024', 'Flagged on campus security watchlist'],
+      relationships: [{ person: 'Mira Chandrasekhar', type: 'Professional rival — competed for the same battery grant' }],
+      financialStatus: 'middle',
+      vehicle: 'Unregistered white cargo van, plate GX-7749',
+      isGuilty: true,
+      dialogues: [
+        {
+          triggeredBy: 'step_4',
+          lines: [
+            { speaker: 'detective', text: 'Dr. Voss, you told us you were home all night. Your keycard says you entered the Nanotech Lab at 22:10. Your van, GX-7749, left the gate at 22:52.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'That... that badge could have been cloned. Anyone could have used my card.', emotion: 'nervous' },
+            { speaker: 'detective', text: 'The van isn\'t registered on this campus. The plate reader matched it to you through the DMV. And you\'re on the watchlist for threatening the grant panel that chose her over you.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'That formula was MINE first! I spent fifteen years on solid-state chemistry and they handed the funding to a girl half my age!', emotion: 'angry' },
+            { speaker: 'detective', text: 'So you took her. Where is she, Julian?', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'She\'s in the back of the van, unhurt. I just needed the formula sheets before the announcement. I was going to let her go once I had... once it was mine.', emotion: 'sad' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'anika_rao',
+      name: 'Prof. Anika Rao',
+      age: 52,
+      occupation: 'Department Chair of Applied Physics',
+      avatar: '👩‍🏫',
+      description: 'Mira\'s department chair, flagged over a bitter public dispute about authorship credit. Was in the Nanotech Lab at 20:00 but badged out and drove home in her registered campus car.',
+      alibi: 'Left campus at 20:45 in her permitted vehicle; attended a faculty dinner across town.',
+      criminalHistory: ['Formal complaint filed over an authorship credit dispute'],
+      relationships: [{ person: 'Mira Chandrasekhar', type: 'Supervisor — clashed over publication credit' }],
+      financialStatus: 'wealthy',
+      vehicle: 'Registered campus sedan, plate RVN-2231',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_1',
+          lines: [
+            { speaker: 'detective', text: 'Professor Rao, you were in the Nanotech Lab last night, and you\'re on our watchlist over the authorship dispute.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'Yes, we argued over whose name goes first. Petty academic politics. But I left at a quarter to nine — check the gate, my car is registered. I was at a faculty dinner by nine.', emotion: 'confident' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'silas_kroft',
+      name: 'Silas Kroft',
+      age: 39,
+      occupation: 'Corporate Liaison, Vertex Energy',
+      avatar: '🕴️',
+      description: 'A slick corporate liaison suspected of trying to buy Mira\'s research for a foreign tech firm. Flagged for espionage, but his badge only appears at the Admin Block that morning — never the Nanotech Lab that night.',
+      alibi: 'Says he was in a hotel bar downtown with clients until midnight.',
+      criminalHistory: ['Under investigation for industrial espionage'],
+      relationships: [{ person: 'Mira Chandrasekhar', type: 'Attempted to purchase her patent rights' }],
+      financialStatus: 'wealthy',
+      vehicle: 'Registered visitor vehicle, plate RVN-3390',
+      isGuilty: false,
+      dialogues: [
+        {
+          triggeredBy: 'step_2',
+          lines: [
+            { speaker: 'detective', text: 'Mr. Kroft, you\'re flagged for espionage and you wanted Mira\'s formula badly.', emotion: 'neutral' },
+            { speaker: 'suspect', text: 'Wanting to license a technology is not a crime, Detective. My badge shows the Admin Block at nine in the morning — I was nowhere near her lab at night. My car is registered and it never left the visitor lot.', emotion: 'confident' },
+          ],
+        },
+      ],
+    },
+  ],
+  witnesses: [
+    {
+      id: 'w1',
+      name: 'Officer Dale Munro',
+      age: 44,
+      occupation: 'Campus Security Officer',
+      reliabilityScore: 8,
+      statement: 'On my 23:40 round I found the lab door open and a torn keycard on the floor. Earlier, around ten to eleven, a white van I didn\'t recognize sped out the north gate. No campus sticker on it. It didn\'t belong here.',
+      location: 'Halloran Science Complex',
+      timeInterviewed: '00:20',
+    },
+  ],
+  evidence: [
+    {
+      id: 'ransom_note',
+      name: 'Handwritten Note',
+      type: 'document',
+      icon: '📝',
+      description: 'A note left at the scene of the abduction.',
+      foundAt: 'Nanotech Lab floor',
+      isUnlocked: true,
+      details: '"The formula belongs to those who deserve it." Suggests a motive of grievance and entitlement, not ransom.',
+    },
+    {
+      id: 'torn_keycard',
+      name: 'Snapped Keycard',
+      type: 'physical',
+      icon: '💳',
+      description: 'A keycard with its chip broken in half, dropped by the door.',
+      foundAt: 'Nanotech Lab doorway',
+      isUnlocked: true,
+      details: 'Chip damaged during a struggle; access logs still recorded the entry before it broke.',
+    },
+    {
+      id: 'flagged_lab_access',
+      name: 'Watchlist ∩ Lab Access',
+      type: 'digital',
+      icon: '🚨',
+      description: 'Flagged individuals who badged into the Nanotech Lab.',
+      foundAt: 'Campus Security System',
+      isUnlocked: false,
+      unlockCondition: 'step_1',
+      details: 'Two names surface: Anika Rao and Julian Voss.',
+    },
+    {
+      id: 'unregistered_vehicle',
+      name: 'Unregistered Gate Vehicle',
+      type: 'digital',
+      icon: '🚐',
+      description: 'A plate at the gate with no campus permit.',
+      foundAt: 'Perimeter Gate Camera',
+      isUnlocked: false,
+      unlockCondition: 'step_2',
+      details: 'Van GX-7749 left at 22:52 — not in the registered set.',
+    },
+    {
+      id: 'getaway_owner',
+      name: 'DMV Owner Match',
+      type: 'document',
+      icon: '🪪',
+      description: 'DMV lookup tying the unregistered van to a flagged person.',
+      foundAt: 'DMV Records',
+      isUnlocked: false,
+      unlockCondition: 'step_3',
+      details: 'Van GX-7749 is registered to Dr. Julian Voss.',
+    },
+    {
+      id: 'culprit_isolated',
+      name: 'Single Surviving Suspect',
+      type: 'digital',
+      icon: '🎯',
+      description: 'The one person passing every filter.',
+      foundAt: 'Cross-referenced query',
+      isUnlocked: false,
+      unlockCondition: 'step_4',
+      details: 'Dr. Julian Voss: flagged, in the lab after 22:00, owner of unregistered van GX-7749.',
+    },
+  ],
+  answer: {
+    culpritId: 'julian_voss',
+    motive: 'Professional jealousy and theft of intellectual property. Dr. Julian Voss, whose competing solid-state battery grant had been rejected in favor of Mira\'s, kidnapped her the night before her breakthrough announcement to seize her master formula and claim the discovery as his own.',
+    keyEvidence: ['flagged_lab_access', 'unregistered_vehicle', 'getaway_owner', 'culprit_isolated', 'ransom_note'],
+  },
+};
+
+export default case026;
