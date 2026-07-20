@@ -24,9 +24,10 @@ const case011: Case = {
       'Kidnapper made a call to the president\'s private line.',
       'Longest call is likely the one where ransom terms were spoken.',
       'Identify the caller\'s phone number by finding the longest duration call.',
-      'Find the location tower of that call.',
+      'Trace that call\'s tower to pin the location.',
+      'The number is a burner — match it against the gate visitor register to name the owner.',
     ],
-    resolution: `Sorting the calls by duration revealed a 245-second call from +91-99887-76655 routed through TOWER-42. Tracking the owner of that burner card led to Harold Pinnacle, a rival dog breeder who wanted to disqualify Sir Wellington from the national championship. Sir Wellington was found safe and happy in Harold's suburban kennel.`,
+    resolution: `Sorting the calls by duration revealed a 245-second call from +91-99887-76655, routed through TOWER-42 at the President's Lawn. The number was a burner, but cross-referencing it against the campus visitor register showed it had been signed in at the gate by Harold Pinnacle — a rival dog breeder who wanted to disqualify Sir Wellington from the national championship. Sir Wellington was found safe and happy in Harold's suburban kennel.`,
   },
   database: {
     schema: `
@@ -45,6 +46,7 @@ CREATE TABLE cell_towers (
 CREATE TABLE campus_visitors (
   visitor_id INTEGER PRIMARY KEY,
   name TEXT,
+  phone TEXT,
   vehicle_plate TEXT,
   entry_time TEXT
 );`,
@@ -63,9 +65,9 @@ INSERT INTO cell_towers VALUES
 ('TOWER-42','President Lawn / Kennels',100);
 
 INSERT INTO campus_visitors VALUES
-(1,'Harold Pinnacle','DL-3C-AB-1234','13:45'),
-(2,'Sara Barker','MH-12-PQ-5678','14:00'),
-(3,'Devendra Shastri','HR-26-XY-9012','14:10');`,
+(1,'Harold Pinnacle','+91-99887-76655','DL-3C-AB-1234','13:45'),
+(2,'Sara Barker','+91-90011-22334','MH-12-PQ-5678','14:00'),
+(3,'Devendra Shastri','+91-93322-11009','HR-26-XY-9012','14:10');`,
     tables: [
       {
         name: 'ransom_calls',
@@ -87,6 +89,17 @@ INSERT INTO campus_visitors VALUES
           { name: 'coverage_radius_m', type: 'INTEGER', description: 'Signal radius in meters' },
         ],
       },
+      {
+        name: 'campus_visitors',
+        description: 'Visitors and vehicles logged at the campus gates',
+        columns: [
+          { name: 'visitor_id', type: 'INTEGER', description: 'Unique visitor entry ID' },
+          { name: 'name', type: 'TEXT', description: 'Visitor name given at the gate' },
+          { name: 'phone', type: 'TEXT', description: 'Contact number registered at entry' },
+          { name: 'vehicle_plate', type: 'TEXT', description: 'Vehicle registration plate' },
+          { name: 'entry_time', type: 'TEXT', description: 'Gate entry time (HH:MM)' },
+        ],
+      },
     ],
   },
   steps: [
@@ -106,30 +119,30 @@ INSERT INTO campus_visitors VALUES
     },
     {
       id: 2,
-      title: 'Locate the Suspect Cellular Tower',
-      description: 'Find the cell tower ID associated with the phone number +91-99887-76655.',
-      queryPrompt: 'Write a query to SELECT the tower_id and location_name (optional) where calls were made by "+91-99887-76655".',
-      hint1: "Use a WHERE clause to filter incoming_number = '+91-99887-76655'.",
-      hint2: 'Get the tower_id from ransom_calls.',
-      hint3: "SELECT DISTINCT tower_id FROM ransom_calls WHERE incoming_number = '+91-99887-76655';",
-      solutionQuery: "SELECT DISTINCT tower_id FROM ransom_calls WHERE incoming_number = '+91-99887-76655';",
+      title: 'Trace the Call to a Location',
+      description: 'Trace that phone number to the cell tower that routed its calls, then join the tower directory to reveal where on campus the call originated.',
+      queryPrompt: "Join ransom_calls with cell_towers to find the tower_id and location_name for calls from '+91-99887-76655'.",
+      hint1: "Filter ransom_calls to incoming_number = '+91-99887-76655', then JOIN cell_towers on tower_id.",
+      hint2: "SELECT DISTINCT r.tower_id, c.location_name FROM ransom_calls r JOIN cell_towers c ON r.tower_id = c.tower_id WHERE r.incoming_number = '+91-99887-76655';",
+      hint3: "SELECT DISTINCT r.tower_id, c.location_name FROM ransom_calls r JOIN cell_towers c ON r.tower_id = c.tower_id WHERE r.incoming_number = '+91-99887-76655';",
+      solutionQuery: "SELECT DISTINCT r.tower_id, c.location_name FROM ransom_calls r JOIN cell_towers c ON r.tower_id = c.tower_id WHERE r.incoming_number = '+91-99887-76655';",
       unlocksEvidence: ['tower_location'],
-      revealedClue: 'The suspicious number was routed via TOWER-42, which covers the President\'s Lawn. Now search the campus_visitors logs for any vehicles logged during the window.',
+      revealedClue: "The ransom calls were routed through TOWER-42, which covers the President's Lawn and kennels — right at the crime scene. But the number is a burner with no listed owner. Cross-reference it against the campus visitor register to see who signed in with it.",
       validationType: 'value_contains',
       validationTarget: 'TOWER-42',
     },
     {
       id: 3,
-      title: 'Identify Suspect Vehicle Entry',
-      description: 'Search the campus visitor log to see if Harold Pinnacle entered the university gates with a registered vehicle during the incident window.',
-      queryPrompt: "Write a query to find the visitor log record for 'Harold Pinnacle'.",
-      hint1: "Use a WHERE clause: WHERE name = 'Harold Pinnacle'.",
-      hint2: "SELECT * FROM campus_visitors WHERE name = 'Harold Pinnacle';",
-      hint3: "SELECT * FROM campus_visitors WHERE name = 'Harold Pinnacle';",
-      solutionQuery: "SELECT * FROM campus_visitors WHERE name = 'Harold Pinnacle';",
+      title: 'Unmask the Caller',
+      description: 'The ransom number is a burner, but whoever used it had to sign in at the campus gate. Cross-reference that phone number against the visitor register to reveal who it belongs to.',
+      queryPrompt: "Write a query to find the campus_visitors record whose phone matches the ransom number '+91-99887-76655'.",
+      hint1: "Use a WHERE clause on the phone column: WHERE phone = '+91-99887-76655'.",
+      hint2: "SELECT * FROM campus_visitors WHERE phone = '+91-99887-76655';",
+      hint3: "SELECT * FROM campus_visitors WHERE phone = '+91-99887-76655';",
+      solutionQuery: "SELECT * FROM campus_visitors WHERE phone = '+91-99887-76655';",
       unlocksEvidence: ['vehicle_sighting'],
       unlocksDialogue: 'harold_pinnacle',
-      revealedClue: 'Harold Pinnacle logged entry at 13:45 with vehicle plate DL-3C-AB-1234. He parked near the kennel lawn right before the kidnapping.',
+      revealedClue: "The ransom number is registered to Harold Pinnacle, who signed in at 13:45 driving vehicle DL-3C-AB-1234 — parking beside the kennel lawn minutes before Sir Wellington vanished.",
       validationType: 'value_contains',
       validationTarget: 'Harold Pinnacle',
     },
